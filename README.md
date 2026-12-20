@@ -55,8 +55,11 @@ https://skappafrost.github.io/vung-tau-weather3d/
 The workflow in `.github/workflows/deploy.yml` builds with
 `VITE_BASE=/vung-tau-weather3d/` and deploys `dist`.
 
-An earlier quick-tunnel link may stop working; use the Pages URL above. For a
-durable link outside GitHub Pages, deploy the `dist` folder to any static host.
+If the URL returns 404, enable Pages in the repository settings:
+Settings → Pages → Build and deployment → Source: GitHub Actions → Save.
+Then push an empty commit or re-run the workflow. An earlier quick-tunnel link
+may also stop working; use the Pages URL above. For a durable link outside
+GitHub Pages, deploy the `dist` folder to any static host.
 
 ## Data and licenses
 
