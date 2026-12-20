@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#07111f" />
+    <title>Vũng Tàu 3D Weather</title>
+    <meta
+      name="description"
+      content="An interactive 3D forecast of Vung Tau, Vietnam, built from OpenStreetMap and Open-Meteo."
+    />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="3D weather simulation of Vung Tau"></canvas>
+
+      <div id="loading" class="loading">
+        <div class="loading-card">
+          <div class="loading-orb"></div>
+          <div class="loading-kicker">VŨNG TÀU · 3D FORECAST</div>
+          <h1>Building the city</h1>
+          <p>Pulling OpenStreetMap footprints and the next 24 hours of weather.</p>
+          <div class="loading-bar"><span></span></div>
+          <div class="loading-status">Preparing…</div>
+        </div>
+      </div>
+
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <div class="brand-text">
+            <strong>Vũng Tàu</strong>
+            <span>3D forecast · 24 hours</span>
+          </div>
+        </div>
+        <div class="topbar-meta">
+          <span class="pulse" aria-hidden="true"></span>
+          <span id="source-label">Open-Meteo · OSM</span>
+        </div>
+      </header>
+
+      <section class="weather-card" aria-live="polite">
+        <div class="weather-main">
+          <div class="condition-block">
+            <div id="condition-icon" class="condition-icon" aria-hidden="true"></div>
+            <div>
+              <div id="condition-text" class="condition-text">Loading forecast…</div>
+              <div id="condition-detail" class="condition-detail">Please wait</div>
+            </div>
+          </div>
+          <div class="temperature">
+            <span id="temperature">--.--</span><span class="unit">°C</span>
+          </div>
+        </div>
+
+        <div class="weather-stats">
+          <div class="stat">
+            <span>Feels like</span>
+            <strong id="feels-like">--.--°</strong>
+          </div>
+          <div class="stat">
+            <span>Humidity</span>
+            <strong id="humidity">--%</strong>
+          </div>
+          <div class="stat">
+            <span>Wind</span>
+            <strong id="wind">-- km/h</strong>
+          </div>
+          <div class="stat">
+            <span>Rain chance</span>
+            <strong id="rain-chance">--%</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="controls" aria-label="Weather controls">
+        <div class="transport">
+          <button id="play-pause" class="icon-button" type="button" aria-label="Pause timeline">
+            <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5" width="3.5" height="14" rx="1"></rect><rect x="13.5" y="5" width="3.5" height="14" rx="1"></rect></svg>
+            <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5-10-6.5Z"></path></svg>
+          </button>
+
+          <div class="time-readout">
+            <div id="timestamp" class="timestamp">--:--</div>
+            <div id="date-label" class="date-label">—</div>
+          </div>
+
+          <div class="slider-wrap">
+            <input id="time-slider" type="range" min="0" max="24" step="0.05" value="0" aria-label="Forecast time" />
+            <div class="slider-scale">
+              <span>Now</span>
+              <span>+6h</span>
+              <span>+12h</span>
+              <span>+18h</span>
+              <span>+24h</span>
+            </div>
+          </div>
+
+          <button id="now-button" class="text-button" type="button">Now</button>
+          <button id="noon-button" class="text-button" type="button">Noon</button>
+          <button id="reset-view" class="text-button" type="button">Reset view</button>
+        </div>
+
+        <div class="toggles" role="group" aria-label="Weather layers">
+          <button class="toggle active" type="button" data-layer="rain" aria-pressed="true">
+            <span class="toggle-dot"></span> Rain
+          </button>
+          <button class="toggle active" type="button" data-layer="wind" aria-pressed="true">
+            <span class="toggle-dot"></span> Wind
+          </button>
+          <button class="toggle active" type="button" data-layer="clouds" aria-pressed="true">
+            <span class="toggle-dot"></span> Clouds
+          </button>
+          <button class="toggle active" type="button" data-layer="sun" aria-pressed="true">
+            <span class="toggle-dot"></span> Sun
+          </button>
+          <button id="all-toggle" class="toggle all" type="button" aria-pressed="true">
+            <span class="toggle-dot"></span> All
+          </button>
+        </div>
+      </section>
+
+      <div class="compass" aria-label="Compass">
+        <div class="compass-dial">
+          <span class="compass-n">N</span>
+          <div class="compass-needle"></div>
+          <div class="compass-center"></div>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <span>Drag: orbit · Right-drag: pan · Scroll: zoom · WASD: move</span>
+        <span>Buildings &amp; roads: © OpenStreetMap contributors (ODbL)</span>
+        <span>Weather: Open-Meteo (CC BY 4.0)</span>
+      </footer>
+
+      <div id="error-banner" class="error-banner" role="alert" hidden>
+        <div>
+          <strong>Could not load the forecast.</strong>
+          <span>Check your connection and reload.</span>
+        </div>
+        <button id="retry-button" type="button">Retry</button>
+      </div>
+    </div>
+
+    <script>
+      window.__APP_ERRORS = [];
+      window.addEventListener("error", (event) => {
+        window.__APP_ERRORS.push(String(event.error?.stack || event.message));
+      });
+      window.addEventListener("unhandledrejection", (event) => {
+        window.__APP_ERRORS.push("Promise: " + event.reason);
+      });
+    </script>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
